@@ -1,0 +1,249 @@
+{
+  "scenarios": [
+    {
+      "id": "S01",
+      "name": "Normal Load — Low Risk",
+      "description": "Muatan standar 20 unit pada kontainer 20GP dengan utilisasi volume 64.22% (21.28 m3), berat 7,800 kg (27.76% payload), tanpa barang rapuh maupun konflik kompatibilitas.",
+      "expected_outcome": "awaiting_human_approval",
+      "container_type": "20GP",
+      "items": [
+        {
+          "id": "B001",
+          "name": "Industrial Packaging Cartons",
+          "qty": 8,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 100,
+          "weight_kg": 450,
+          "category": "general",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B002",
+          "name": "Standard Hardware Crates",
+          "qty": 6,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 85,
+          "weight_kg": 380,
+          "category": "general",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B003",
+          "name": "Compressed Textile Bales",
+          "qty": 6,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 90,
+          "weight_kg": 320,
+          "category": "textile",
+          "fragile": false,
+          "max_stack": 2
+        }
+      ],
+      "rules": {}
+    },
+    {
+      "id": "S02",
+      "name": "Over-Payload & Over-Volume (20GP)",
+      "description": "Total muatan mencapai 40.02 m3 (120.80% kapasitas volume 20GP) dan 29,400 kg (104.63% batas payload 20GP). Dirancang untuk menguji deteksi kelebihan kapasitas dan item tidak muat (unplaced).",
+      "expected_outcome": "awaiting_human_approval",
+      "container_type": "20GP",
+      "items": [
+        {
+          "id": "B011",
+          "name": "Heavy Gearbox Assembly Skids",
+          "qty": 12,
+          "length_cm": 120,
+          "width_cm": 110,
+          "height_cm": 100,
+          "weight_kg": 1550,
+          "category": "machinery",
+          "fragile": false,
+          "max_stack": 1
+        },
+        {
+          "id": "B012",
+          "name": "Hydraulic Pump Modules",
+          "qty": 10,
+          "length_cm": 120,
+          "width_cm": 110,
+          "height_cm": 110,
+          "weight_kg": 720,
+          "category": "machinery",
+          "fragile": false,
+          "max_stack": 1
+        },
+        {
+          "id": "B013",
+          "name": "Steel Frame Sub-Assemblies",
+          "qty": 8,
+          "length_cm": 115,
+          "width_cm": 105,
+          "height_cm": 100,
+          "weight_kg": 450,
+          "category": "machinery",
+          "fragile": false,
+          "max_stack": 2
+        }
+      ],
+      "rules": {}
+    },
+    {
+      "id": "S03",
+      "name": "Missing Item Dimension Data",
+      "description": "Satu item bernama B018 memiliki nilai length_cm: null sehingga harus menghentikan alur packing dan mengembalikan status validation_failed sebelum optimasi 3D.",
+      "expected_outcome": "validation_failed",
+      "container_type": "20GP",
+      "items": [
+        {
+          "id": "B016",
+          "name": "Aluminum Profile Bundles",
+          "qty": 6,
+          "length_cm": 120,
+          "width_cm": 100,
+          "height_cm": 95,
+          "weight_kg": 360,
+          "category": "general",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B017",
+          "name": "Control Panel Cabinets",
+          "qty": 4,
+          "length_cm": 100,
+          "width_cm": 100,
+          "height_cm": 85,
+          "weight_kg": 280,
+          "category": "electronics",
+          "fragile": true,
+          "max_stack": 1
+        },
+        {
+          "id": "B018",
+          "name": "B018",
+          "qty": 3,
+          "length_cm": null,
+          "width_cm": 95,
+          "height_cm": 90,
+          "weight_kg": 420,
+          "category": "machinery",
+          "fragile": false,
+          "max_stack": 1
+        }
+      ],
+      "rules": {}
+    },
+    {
+      "id": "S04",
+      "name": "Uneven Weight Distribution / CoG Offset",
+      "description": "Total volume 21.30 m3 (64.29%) dan berat 14,410 kg (51.28%) lolos kapasitas 20GP, namun 94.38% massa terkonsentrasi pada 2 unit blok besi B021 sehingga menggeser titik Center of Gravity secara signifikan.",
+      "expected_outcome": "awaiting_human_approval",
+      "container_type": "20GP",
+      "items": [
+        {
+          "id": "B021",
+          "name": "CNC Cast Iron Press Block",
+          "qty": 2,
+          "length_cm": 140,
+          "width_cm": 110,
+          "height_cm": 120,
+          "weight_kg": 6800,
+          "category": "machinery",
+          "fragile": false,
+          "max_stack": 0
+        },
+        {
+          "id": "B022",
+          "name": "Expanded Polystyrene Insulation Bales",
+          "qty": 10,
+          "length_cm": 110,
+          "width_cm": 100,
+          "height_cm": 100,
+          "weight_kg": 45,
+          "category": "general",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B023",
+          "name": "Empty Plastic Jerrycan Bundles",
+          "qty": 6,
+          "length_cm": 110,
+          "width_cm": 100,
+          "height_cm": 100,
+          "weight_kg": 60,
+          "category": "general",
+          "fragile": false,
+          "max_stack": 2
+        }
+      ],
+      "rules": {}
+    },
+    {
+      "id": "S05",
+      "name": "Fragile Stacking & Compatibility Conflict",
+      "description": "Total 20 unit (20.93 m3, 63.18% volume, 7,080 kg, 25.20% payload) menggabungkan makanan kemasan (food) dengan bahan pembersih kimia (chemical) serta item rapuh max_stack: 0 yang memicu konflik kompatibilitas dan penumpukan.",
+      "expected_outcome": "awaiting_human_approval",
+      "container_type": "20GP",
+      "items": [
+        {
+          "id": "B031",
+          "name": "Packaged Dry Food Cartons",
+          "qty": 6,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 95,
+          "weight_kg": 320,
+          "category": "food",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B032",
+          "name": "Glass Jar Beverage Cases",
+          "qty": 6,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 85,
+          "weight_kg": 240,
+          "category": "food",
+          "fragile": true,
+          "max_stack": 0
+        },
+        {
+          "id": "B033",
+          "name": "Industrial Cleaning Solvent Drums",
+          "qty": 4,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 95,
+          "weight_kg": 520,
+          "category": "chemical",
+          "fragile": false,
+          "max_stack": 2
+        },
+        {
+          "id": "B034",
+          "name": "Concentrated Bleach & Sanitizer Crates",
+          "qty": 4,
+          "length_cm": 115,
+          "width_cm": 100,
+          "height_cm": 90,
+          "weight_kg": 410,
+          "category": "chemical",
+          "fragile": true,
+          "max_stack": 0
+        }
+      ],
+      "rules": {
+        "enforce_compatibility": true,
+        "allow_fragile_stacking": false
+      }
+    }
+  ]
+}

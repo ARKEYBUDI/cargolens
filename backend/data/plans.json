@@ -1,0 +1,605 @@
+{
+  "plans": [
+    {
+      "plan_id": "PLN-20261230-001",
+      "status": "awaiting_human_approval",
+      "container_spec": {
+        "type": "40GP",
+        "length_cm": 1203.2,
+        "width_cm": 235.0,
+        "height_cm": 239.0,
+        "length_m": 12.032,
+        "width_m": 2.35,
+        "height_m": 2.39,
+        "volume_m3": 67.58,
+        "max_payload_kg": 26750.0
+      },
+      "placements": [
+        {
+          "item_id": "B001",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 1.15,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 1.15,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 2.3,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 2.3,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 3.45,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 3.45,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 4.6,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 4.6,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 5.75,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 5.75,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 6.9,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 6.9,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 8.05,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 8.05,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 9.2,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 9.2,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 10.35,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 10.35,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        }
+      ],
+      "metrics": {
+        "volume_pct": 31.48,
+        "weight_kg": 7800.0,
+        "payload_pct": 29.16,
+        "cog": {
+          "x": 5.317,
+          "y": 0.466,
+          "z": 1.0
+        }
+      },
+      "risk_report": [],
+      "agent_trace": [
+        {
+          "step": 1,
+          "tool": "validate_cargo_data",
+          "status": "ok",
+          "summary": "Seluruh 3 jenis item valid untuk kontainer 40GP."
+        },
+        {
+          "step": 2,
+          "tool": "run_3d_packing",
+          "status": "ok",
+          "summary": "Packing 40GP menempatkan 20/20 unit (vol 31.48%, berat 7800.00 kg, unplaced 0)."
+        },
+        {
+          "step": 3,
+          "tool": "evaluate_risk_and_cog",
+          "status": "ok",
+          "summary": "Risiko global 'low' pada 40GP (CoG x=5.317m, y=0.466m, z=1.000m; temuan=tidak ada)."
+        },
+        {
+          "step": 4,
+          "tool": "gemini_agent",
+          "status": "ok",
+          "summary": "Gemini API (gemini-3.5-flash-lite) menyelesaikan orkestrasi tool calling (3 pemanggilan tool) dan menyusun rekomendasi."
+        }
+      ],
+      "recommendation": "Ringkasan Analisis dan Rekomendasi Muatan Kontainer:\n\n1. Validasi Data Kargo: Valid. Seluruh item (20 unit dari 3 jenis kargo) memenuhi batasan dimensi, berat, dan tipe kontainer 40GP.\n2. Hasil Pemetaan 3D Packing: Seluruh 20 item berhasil dimuat tanpa ada item yang tertinggal (unplaced_count = 0). Utilisasi berat mencapai 29.16% dan utilisasi volume mencapai 31.48% dari kapasitas total 40GP.\n3. Evaluasi Risiko & Titik Berat (CoG): Tingkat risiko global berada pada level rendah (low risk) dengan tidak adanya kode pelanggaran. Posisi Center of Gravity (CoG) stabil secara lateral (7.45%) dan longitudinal (5.81%), dengan rasio vertikal 19.49%.\n\nKeputusan akhir dan pelaksanaan pemuatan tetap menunggu persetujuan manusia.",
+      "created_at": "2026-12-30T10:40:58Z",
+      "decided_at": null,
+      "note": null,
+      "_input": {
+        "container_type": "40GP",
+        "items": [
+          {
+            "id": "B001",
+            "name": "Industrial Packaging Cartons",
+            "qty": 8,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 100,
+            "weight_kg": 450,
+            "category": "general",
+            "fragile": false,
+            "max_stack": 2
+          },
+          {
+            "id": "B002",
+            "name": "Standard Hardware Crates",
+            "qty": 6,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 85,
+            "weight_kg": 380,
+            "category": "general",
+            "fragile": false,
+            "max_stack": 2
+          },
+          {
+            "id": "B003",
+            "name": "Compressed Textile Bales",
+            "qty": 6,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 90,
+            "weight_kg": 320,
+            "category": "textile",
+            "fragile": false,
+            "max_stack": 2
+          }
+        ],
+        "rules": {}
+      }
+    },
+    {
+      "plan_id": "PLN-20261230-002",
+      "parent_plan_id": "PLN-20261230-001",
+      "status": "awaiting_human_approval",
+      "container_spec": {
+        "type": "40HC",
+        "length_cm": 1203.2,
+        "width_cm": 235.0,
+        "height_cm": 269.5,
+        "length_m": 12.032,
+        "width_m": 2.35,
+        "height_m": 2.695,
+        "volume_m3": 76.2,
+        "max_payload_kg": 26560.0
+      },
+      "placements": [
+        {
+          "item_id": "B001",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 1.15,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 1.15,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 2.3,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 2.3,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 3.45,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B001",
+          "x": 3.45,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 1.0,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 4.6,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 4.6,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 5.75,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 5.75,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 6.9,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B002",
+          "x": 6.9,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.85,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 8.05,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 8.05,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 9.2,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 9.2,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 10.35,
+          "y": 0.0,
+          "z": 0.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        },
+        {
+          "item_id": "B003",
+          "x": 10.35,
+          "y": 0.0,
+          "z": 1.0,
+          "l": 1.15,
+          "w": 1.0,
+          "h": 0.9,
+          "risk_level": "safe"
+        }
+      ],
+      "metrics": {
+        "volume_pct": 27.92,
+        "weight_kg": 7800.0,
+        "payload_pct": 29.37,
+        "cog": {
+          "x": 5.317,
+          "y": 0.466,
+          "z": 1.0
+        }
+      },
+      "risk_report": [],
+      "agent_trace": [
+        {
+          "step": 1,
+          "tool": "validate_cargo_data",
+          "status": "ok",
+          "summary": "Seluruh 3 jenis item valid untuk kontainer 40HC."
+        },
+        {
+          "step": 2,
+          "tool": "run_3d_packing",
+          "status": "ok",
+          "summary": "Packing 40HC menempatkan 20/20 unit (vol 27.92%, berat 7800.00 kg, unplaced 0)."
+        },
+        {
+          "step": 3,
+          "tool": "evaluate_risk_and_cog",
+          "status": "ok",
+          "summary": "Risiko global 'low' pada 40HC (CoG x=5.317m, y=0.466m, z=1.000m; temuan=tidak ada)."
+        },
+        {
+          "step": 4,
+          "tool": "gemini_agent",
+          "status": "ok",
+          "summary": "Gemini API (gemini-3.5-flash-lite) menyelesaikan orkestrasi tool calling (3 pemanggilan tool) dan menyusun rekomendasi."
+        }
+      ],
+      "recommendation": "Ringkasan Rekomendasi Muatan Kontainer (40HC):\n\n- Validasi Data Kargo: Valid, seluruh 20 item (3 jenis) memenuhi spesifikasi kont\nainer 40HC.\n- Hasil Packing 3D: Seluruh 20 item berhasil ditempatkan tanpa ada item yang tertinggal (0 unplaced). Utilisasi volume tercatat sebesar 27.92% dan utilisasi berat payload 29.37% (total berat kargo 7.800 kg).\n- Evaluasi Risiko dan Pusat Gravitasi (CoG): Tingkat risiko global berada pada level 'rendah' (global_risk_level: low) dengan offset lateral 7.45%, longitudinal 5.81%, dan vertikal 17.28%. Tidak ada pelanggaran batas tumpukan maupun konflik kategori.\n\nKeputusan akhir operasional tetap menunggu persetujuan manusia.",
+      "created_at": "2026-12-30T10:41:18Z",
+      "decided_at": null,
+      "note": null,
+      "_input": {
+        "container_type": "40HC",
+        "items": [
+          {
+            "id": "B001",
+            "name": "Industrial Packaging Cartons",
+            "qty": 8,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 100,
+            "weight_kg": 450,
+            "category": "general",
+            "fragile": false,
+            "max_stack": 2
+          },
+          {
+            "id": "B002",
+            "name": "Standard Hardware Crates",
+            "qty": 6,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 85,
+            "weight_kg": 380,
+            "category": "general",
+            "fragile": false,
+            "max_stack": 2
+          },
+          {
+            "id": "B003",
+            "name": "Compressed Textile Bales",
+            "qty": 6,
+            "length_cm": 115,
+            "width_cm": 100,
+            "height_cm": 90,
+            "weight_kg": 320,
+            "category": "textile",
+            "fragile": false,
+            "max_stack": 2
+          }
+        ],
+        "rules": {}
+      }
+    }
+  ]
+}
