@@ -19,8 +19,12 @@ _BACKEND_DIR = Path(__file__).resolve().parent
 load_dotenv(_REPO_ROOT / ".env", override=False)
 load_dotenv(_BACKEND_DIR / ".env", override=False)
 
-_DEFAULT_PLANS_PATH = _REPO_ROOT / "backend" / "data" / "plans.json"
-_DEFAULT_SCENARIOS_PATH = _REPO_ROOT / "backend" / "data" / "scenarios.json"
+_DEFAULT_PLANS_PATH = (
+    Path(tempfile.gettempdir()) / "cargolens_plans.json"
+    if os.getenv("VERCEL")
+    else (_BACKEND_DIR / "data" / "plans.json")
+)
+_DEFAULT_SCENARIOS_PATH = _BACKEND_DIR / "data" / "scenarios.json"
 
 _PLACEHOLDER_MARKERS: tuple[str, ...] = (
     "your-project-ref",
@@ -116,7 +120,14 @@ def resolve_plans_path(custom_path: Path | str | None = None) -> Path:
     env_path = os.getenv("PLANS_DATA_PATH")
     if env_path:
         candidate = Path(env_path)
-        return candidate if candidate.is_absolute() else _REPO_ROOT / candidate
+        if candidate.is_absolute():
+            return candidate
+        if (_BACKEND_DIR / candidate).exists() or not (_REPO_ROOT / candidate).exists():
+            if (_BACKEND_DIR / candidate).exists():
+                return _BACKEND_DIR / candidate
+            if os.getenv("VERCEL"):
+                return Path(tempfile.gettempdir()) / candidate.name
+        return _REPO_ROOT / candidate
     return _DEFAULT_PLANS_PATH
 
 
@@ -127,7 +138,11 @@ def resolve_scenarios_path(custom_path: Path | str | None = None) -> Path:
     env_path = os.getenv("SCENARIOS_DATA_PATH")
     if env_path:
         candidate = Path(env_path)
-        return candidate if candidate.is_absolute() else _REPO_ROOT / candidate
+        if candidate.is_absolute():
+            return candidate
+        if (_BACKEND_DIR / candidate).exists():
+            return _BACKEND_DIR / candidate
+        return _REPO_ROOT / candidate
     return _DEFAULT_SCENARIOS_PATH
 
 
@@ -215,7 +230,10 @@ def _row_to_scenario(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _row_to_plan_record(row: dict[str, Any]) -> dict[str, Any]:
-    from backend.data.containers import get_container_spec
+    try:
+        from backend.data.containers import get_container_spec
+    except ModuleNotFoundError:
+        from data.containers import get_container_spec
 
     ctype = str(row.get("container_type") or "20GP")
     spec = get_container_spec(ctype) or {

@@ -1,7 +1,7 @@
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
-  "http://127.0.0.1:5000"
+  ""
 ).replace(/\/+$/, "");
 
 export const CONTAINER_SPECS = {
@@ -55,7 +55,7 @@ async function requestJson(path, options = {}) {
     });
   } catch {
     throw new Error(
-      `Cannot connect to CargoLens API at ${API_BASE_URL}. Ensure Flask backend is running.`
+      `Cannot connect to CargoLens API at ${API_BASE_URL || "same-origin /api"}. Ensure Flask backend is running.`
     );
   }
 

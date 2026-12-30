@@ -74,7 +74,10 @@ def _load_specs_with_cache() -> dict[str, dict[str, Any]]:
         return _cache_specs if _cache_specs is not None else CONTAINERS
 
     try:
-        from backend.storage import fetch_container_specs_from_supabase
+        try:
+            from backend.storage import fetch_container_specs_from_supabase
+        except ModuleNotFoundError:
+            from storage import fetch_container_specs_from_supabase
 
         remote_specs = fetch_container_specs_from_supabase()
         if remote_specs:

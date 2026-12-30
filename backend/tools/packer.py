@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.data.containers import VALID_CONTAINER_TYPES, get_container_spec
+try:
+    from backend.data.containers import VALID_CONTAINER_TYPES, get_container_spec
+except ModuleNotFoundError:
+    from data.containers import VALID_CONTAINER_TYPES, get_container_spec
 
 EPS = 1e-6
 MIN_SUPPORT_RATIO = 0.70

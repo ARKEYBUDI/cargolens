@@ -12,10 +12,16 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from backend.data.containers import get_container_spec
-from backend.tools.packer import run_3d_packing
-from backend.tools.risk_evaluator import evaluate_risk_and_cog
-from backend.tools.validator import validate_cargo_data
+try:
+    from backend.data.containers import get_container_spec
+    from backend.tools.packer import run_3d_packing
+    from backend.tools.risk_evaluator import evaluate_risk_and_cog
+    from backend.tools.validator import validate_cargo_data
+except ModuleNotFoundError:
+    from data.containers import get_container_spec
+    from tools.packer import run_3d_packing
+    from tools.risk_evaluator import evaluate_risk_and_cog
+    from tools.validator import validate_cargo_data
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _BACKEND_DIR = Path(__file__).resolve().parent.parent

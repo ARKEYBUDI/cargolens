@@ -10,33 +10,51 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
+_BACKEND_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _BACKEND_DIR.parent
+for _path_entry in (str(_REPO_ROOT), str(_BACKEND_DIR)):
+    if _path_entry not in sys.path:
+        sys.path.insert(0, _path_entry)
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
-from backend.agent.orchestrator import run_chat_intake_agent, run_optimization_agent
-from backend.data.containers import VALID_CONTAINER_TYPES
-from backend.storage import (
-    generate_plan_id,
-    get_chat_session,
-    get_plan,
-    list_plan_ids,
-    load_plans,
-    load_scenarios,
-    resolve_plans_path,
-    save_plan,
-    update_plan_decision,
-    upsert_chat_session,
-)
+try:
+    from backend.agent.orchestrator import run_chat_intake_agent, run_optimization_agent
+    from backend.data.containers import VALID_CONTAINER_TYPES
+    from backend.storage import (
+        generate_plan_id,
+        get_chat_session,
+        get_plan,
+        list_plan_ids,
+        load_plans,
+        load_scenarios,
+        resolve_plans_path,
+        save_plan,
+        update_plan_decision,
+        upsert_chat_session,
+    )
+except ModuleNotFoundError:
+    from agent.orchestrator import run_chat_intake_agent, run_optimization_agent
+    from data.containers import VALID_CONTAINER_TYPES
+    from storage import (
+        generate_plan_id,
+        get_chat_session,
+        get_plan,
+        list_plan_ids,
+        load_plans,
+        load_scenarios,
+        resolve_plans_path,
+        save_plan,
+        update_plan_decision,
+        upsert_chat_session,
+    )
 
 load_dotenv(_REPO_ROOT / ".env", override=False)
-load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+load_dotenv(_BACKEND_DIR / ".env", override=False)
 
-_DEFAULT_SCENARIOS_PATH = _REPO_ROOT / "backend" / "data" / "scenarios.json"
+_DEFAULT_SCENARIOS_PATH = _BACKEND_DIR / "data" / "scenarios.json"
 _PUBLIC_PLAN_KEYS: tuple[str, ...] = (
     "plan_id",
     "status",
@@ -56,7 +74,11 @@ def _resolve_scenarios_path(custom_path: Path | str | None = None) -> Path:
     env_path = os.getenv("SCENARIOS_DATA_PATH")
     if env_path:
         candidate = Path(env_path)
-        return candidate if candidate.is_absolute() else _REPO_ROOT / candidate
+        if candidate.is_absolute():
+            return candidate
+        if (_BACKEND_DIR / candidate).exists():
+            return _BACKEND_DIR / candidate
+        return _REPO_ROOT / candidate
     return _DEFAULT_SCENARIOS_PATH
 
 

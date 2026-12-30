@@ -5,7 +5,10 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from backend.data.containers import VALID_CONTAINER_TYPES, get_container_spec
+try:
+    from backend.data.containers import VALID_CONTAINER_TYPES, get_container_spec
+except ModuleNotFoundError:
+    from data.containers import VALID_CONTAINER_TYPES, get_container_spec
 
 _DIMENSION_FIELDS: tuple[str, ...] = ("length_cm", "width_cm", "height_cm")
 
