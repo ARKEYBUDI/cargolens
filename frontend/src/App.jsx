@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, History, PackagePlus, X } from "lucide-react";
 import TopBar from "./components/TopBar";
 import InputPanel from "./components/InputPanel";
+import HistoryPanel from "./components/HistoryPanel";
 import ContainerViewport3D from "./components/ContainerViewport3D";
 import InspectorPanel from "./components/InspectorPanel";
 import BottomDock from "./components/BottomDock";
 import AgentChatOverlay from "./components/AgentChatOverlay";
 import {
   CONTAINER_SPECS,
+  fetchPlans,
   fetchScenarios,
   optimizeCargo,
   revisePlan,
@@ -19,7 +21,7 @@ const INITIAL_CHAT_SESSION_ID = `chat-${Date.now()}`;
 
 const FALLBACK_WELCOME = {
   reply:
-    "Selamat datang di CargoLens. Sebelum menyusun simulasi 3D, mohon informasikan:\n1. Daftar barang atau skenario uji yang ingin dijalankan (S01-S05 atau upload file JSON/CSV).\n2. Pilihan kontainer target (20GP, 40GP, atau 40HC).\n3. Prioritas khusus seperti penempatan barang rapuh di atas atau pemisahan kategori.",
+    "Selamat datang di CargoLens. Anda dapat memulai dari workspace kosong, menambahkan barang manual, mengunggah file JSON/CSV, atau memilih skenario uji (S01-S05) di tab History.\n\nTulis kebutuhan muatan Anda atau pilih opsi cepat di bawah.",
   quick_replies: [
     "Muat Skenario S01 (Normal)",
     "Uji Skenario S02 (Overload)",
@@ -28,39 +30,58 @@ const FALLBACK_WELCOME = {
   ],
 };
 
+const MOBILE_TABS = [
+  { id: "cargo", label: "Cargo" },
+  { id: "history", label: "History" },
+  { id: "metrics", label: "Metrics" },
+  { id: "trace", label: "Trace" },
+  { id: "chat", label: "Chat" },
+];
+
 export default function App() {
   const viewportRef = useRef(null);
   const initChatCalledRef = useRef(false);
 
-  const [theme, setTheme] = useState("dark");
-  const [leftDrawerOpen, setLeftDrawerOpen] = useState(false);
-  const [rightDrawerOpen, setRightDrawerOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  );
+  const [mobileTab, setMobileTab] = useState("cargo");
+  const [leftTab, setLeftTab] = useState("cargo"); // "cargo" | "history"
 
   // Chat-first intake state
-  const [chatMode, setChatMode] = useState("centered"); // "centered" | "floating"
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatMode, setChatMode] = useState("centered"); // "centered" | "active"
+  const [desktopChatOpen, setDesktopChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatQuickReplies, setChatQuickReplies] = useState(
     FALLBACK_WELCOME.quick_replies
   );
   const [chatSending, setChatSending] = useState(false);
 
+  // History data (Supabase plans + S01-S05 scenarios)
   const [scenarios, setScenarios] = useState([]);
   const [scenariosLoading, setScenariosLoading] = useState(true);
   const [scenariosError, setScenariosError] = useState("");
-  const [activeScenarioId, setActiveScenarioId] = useState("");
+  const [plansHistory, setPlansHistory] = useState([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansError, setPlansError] = useState("");
+
+  // Active workspace (starts fresh & empty)
   const [containerType, setContainerType] = useState("20GP");
   const [items, setItems] = useState([]);
   const [rules, setRules] = useState({});
   const [plan, setPlan] = useState(null);
-  const [activeTab, setActiveTab] = useState("trace");
+  const [activeTab, setActiveTab] = useState("metrics");
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const loadScenarios = useCallback(async () => {
     setScenariosLoading(true);
@@ -69,17 +90,31 @@ export default function App() {
       const list = await fetchScenarios();
       setScenarios(list);
     } catch (err) {
-      setScenariosError(err.message || "Failed to load scenarios.");
+      setScenariosError(err.message || "Gagal memuat skenario.");
     } finally {
       setScenariosLoading(false);
     }
   }, []);
 
+  const loadPlansHistory = useCallback(async () => {
+    setPlansLoading(true);
+    setPlansError("");
+    try {
+      const list = await fetchPlans();
+      setPlansHistory(list);
+    } catch (err) {
+      setPlansError(err.message || "Gagal memuat riwayat rencana.");
+    } finally {
+      setPlansLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadScenarios();
-  }, [loadScenarios]);
+    loadPlansHistory();
+  }, [loadScenarios, loadPlansHistory]);
 
-  // Fetch opening intake message from backend agent once
+  // Fetch opening intake message once
   useEffect(() => {
     if (initChatCalledRef.current) return;
     initChatCalledRef.current = true;
@@ -100,19 +135,47 @@ export default function App() {
     })();
   }, []);
 
-  const handleSelectScenario = useCallback((scenario) => {
-    setActiveScenarioId(scenario.id);
+  const handleNewPlan = useCallback(() => {
+    setContainerType("20GP");
+    setItems([]);
+    setRules({});
+    setPlan(null);
+    setErrorBanner("");
+    setDesktopChatOpen(false);
+    setLeftTab("cargo");
+    setMobileTab("cargo");
+    setActiveTab("metrics");
+  }, []);
+
+  const handleLoadScenario = useCallback((scenario) => {
     setContainerType(scenario.container_type || "20GP");
-    setItems(scenario.items.map((item) => ({ ...item })));
+    setItems((scenario.items || []).map((item) => ({ ...item })));
     setRules(scenario.rules ? { ...scenario.rules } : {});
     setPlan(null);
     setErrorBanner("");
-    setActiveTab("trace");
+    setLeftTab("cargo");
+    setMobileTab("cargo");
+    setActiveTab("metrics");
+  }, []);
+
+  const handleLoadHistoryPlan = useCallback((savedPlan) => {
+    const nextType = savedPlan.container_spec?.type || "20GP";
+    setContainerType(nextType);
+    setItems(
+      Array.isArray(savedPlan.items)
+        ? savedPlan.items.map((item) => ({ ...item }))
+        : []
+    );
+    setRules(savedPlan.rules && typeof savedPlan.rules === "object" ? { ...savedPlan.rules } : {});
+    setPlan(savedPlan);
+    setErrorBanner("");
+    setLeftTab("cargo");
+    setMobileTab("cargo");
+    setActiveTab("metrics");
   }, []);
 
   const handleItemsChange = useCallback((nextItems) => {
     setItems(nextItems);
-    setActiveScenarioId("");
     setPlan(null);
     setErrorBanner("");
   }, []);
@@ -137,14 +200,15 @@ export default function App() {
       if (result.container_spec?.type) {
         setContainerType(result.container_spec.type);
       }
-      setRightDrawerOpen(true);
-      setActiveTab(result.status === "validation_failed" ? "metrics" : "trace");
+      setActiveTab("metrics");
+      if (isMobile) setMobileTab("metrics");
+      loadPlansHistory();
     } catch (err) {
-      setErrorBanner(err.message || "Optimization request failed.");
+      setErrorBanner(err.message || "Optimasi gagal dijalankan.");
     } finally {
       setIsOptimizing(false);
     }
-  }, [containerType, items, rules]);
+  }, [containerType, items, rules, isMobile, loadPlansHistory]);
 
   const handleRevise = useCallback(
     async ({ plan_id, new_container_type, rule_overrides }) => {
@@ -160,17 +224,18 @@ export default function App() {
         if (result.container_spec?.type) {
           setContainerType(result.container_spec.type);
         }
-        setRightDrawerOpen(true);
-        setActiveTab("trace");
+        setActiveTab("metrics");
+        if (isMobile) setMobileTab("metrics");
+        loadPlansHistory();
         return result;
       } catch (err) {
-        setErrorBanner(err.message || "Plan revision failed.");
+        setErrorBanner(err.message || "Revisi rencana gagal.");
         return null;
       } finally {
         setActionLoading(false);
       }
     },
-    []
+    [isMobile, loadPlansHistory]
   );
 
   const handleDecision = useCallback(
@@ -194,13 +259,14 @@ export default function App() {
               }
             : prev
         );
+        loadPlansHistory();
       } catch (err) {
-        setErrorBanner(err.message || "Failed to record decision.");
+        setErrorBanner(err.message || "Gagal menyimpan keputusan.");
       } finally {
         setActionLoading(false);
       }
     },
-    [plan?.plan_id]
+    [plan?.plan_id, loadPlansHistory]
   );
 
   const handleChatSend = useCallback(
@@ -235,23 +301,19 @@ export default function App() {
           setChatQuickReplies(resp.quick_replies);
         }
 
-        // Handle optimization result returned directly from chat intake
         if (resp.optimization_result) {
           const opt = resp.optimization_result;
           setPlan(opt);
-          if (resp.selected_scenario_id) {
-            setActiveScenarioId(resp.selected_scenario_id);
-          }
           if (Array.isArray(resp.selected_items)) {
             setItems(resp.selected_items.map((item) => ({ ...item })));
           }
           if (opt.container_spec?.type) {
             setContainerType(opt.container_spec.type);
           }
-          setActiveTab(opt.status === "validation_failed" ? "metrics" : "trace");
+          setActiveTab("metrics");
+          loadPlansHistory();
         }
 
-        // Handle revision intent from floating chat by calling /api/agent/revise
         if (resp.revision_intent && effectivePlanId) {
           let revised = null;
           try {
@@ -263,7 +325,6 @@ export default function App() {
           } catch (revErr) {
             const msg = String(revErr?.message || "");
             if (items.length > 0 && msg.toLowerCase().includes("tidak ditemukan")) {
-              // Recover cleanly if plans.json was reset externally
               revised = await optimizeCargo({
                 container_type:
                   resp.revision_intent.new_container_type || containerType,
@@ -288,8 +349,8 @@ export default function App() {
             if (revised.container_spec?.type) {
               setContainerType(revised.container_spec.type);
             }
-            setRightDrawerOpen(true);
-            setActiveTab("trace");
+            setActiveTab("metrics");
+            loadPlansHistory();
             const specType = revised.container_spec?.type || containerType;
             setChatMessages((prev) => [
               ...prev,
@@ -302,10 +363,12 @@ export default function App() {
         }
 
         if (resp.ready_to_visualize) {
-          setChatMode("floating");
-          setChatOpen(true);
-          setLeftDrawerOpen(false); // keep left side clean for floating chat
-          setRightDrawerOpen(true);
+          setChatMode("active");
+          if (isMobile) {
+            setMobileTab("metrics");
+          } else {
+            setDesktopChatOpen(true);
+          }
         }
       } catch (err) {
         const errMsg = err.message || "Gagal menghubungi agen chat.";
@@ -317,7 +380,7 @@ export default function App() {
         setChatSending(false);
       }
     },
-    [chatMessages, items, containerType, rules, plan?.plan_id]
+    [chatMessages, items, containerType, rules, plan?.plan_id, isMobile, loadPlansHistory]
   );
 
   const handleChatFileUpload = useCallback(
@@ -325,7 +388,6 @@ export default function App() {
       const uploadedItems = parsed.items;
       const nextContainer = parsed.containerType || containerType;
       setItems(uploadedItems);
-      setActiveScenarioId("");
       setContainerType(nextContainer);
       setPlan(null);
       handleChatSend(
@@ -338,38 +400,12 @@ export default function App() {
     [containerType, handleChatSend]
   );
 
+  // Fresh workspace when skipping chat intake (do NOT auto-load S01)
   const handleSkipToCanvas = useCallback(() => {
-    if (items.length === 0 && scenarios.length > 0) {
-      const initial = scenarios[0];
-      setActiveScenarioId(initial.id);
-      setContainerType(initial.container_type || "20GP");
-      setItems(initial.items.map((item) => ({ ...item })));
-      setRules(initial.rules ? { ...initial.rules } : {});
-    }
-    setChatMode("floating");
-    setChatOpen(false);
-    setLeftDrawerOpen(true);
-    setRightDrawerOpen(true);
-  }, [items.length, scenarios]);
-
-  const handleToggleLeftDrawer = useCallback(() => {
-    setLeftDrawerOpen((prev) => {
-      const next = !prev;
-      if (next && chatMode === "floating") setChatOpen(false);
-      return next;
-    });
-  }, [chatMode]);
-
-  const handleToggleChat = useCallback(() => {
-    setChatOpen((prev) => {
-      const next = !prev;
-      if (next && chatMode === "floating") setLeftDrawerOpen(false);
-      return next;
-    });
-  }, [chatMode]);
-
-  const handleCameraView = useCallback((view) => {
-    viewportRef.current?.setCameraView(view);
+    setChatMode("active");
+    setDesktopChatOpen(false);
+    setLeftTab("cargo");
+    setMobileTab("cargo");
   }, []);
 
   const containerSpec = useMemo(
@@ -381,6 +417,16 @@ export default function App() {
   );
 
   const placements = useMemo(() => plan?.placements || [], [plan?.placements]);
+
+  const totalUnitsRequested = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) =>
+          sum + (Number.isFinite(item.qty) && item.qty > 0 ? item.qty : 0),
+        0
+      ),
+    [items]
+  );
 
   const itemsById = useMemo(() => {
     const map = {};
@@ -403,98 +449,249 @@ export default function App() {
   const isBusy = isOptimizing || actionLoading || chatSending;
 
   return (
-    <div className="app-shell">
-      <ContainerViewport3D
-        ref={viewportRef}
-        containerSpec={containerSpec}
-        placements={placements}
-        itemsById={itemsById}
-        cog={plan?.metrics?.cog || null}
-        theme={theme}
-      />
-
+    <div className="bento-app">
       <TopBar
         containerType={containerType}
         onContainerTypeChange={handleContainerTypeChange}
         plan={plan}
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((prev) => (prev === "dark" ? "light" : "dark"))
-        }
-        leftDrawerOpen={leftDrawerOpen}
-        onToggleLeftDrawer={handleToggleLeftDrawer}
-        rightDrawerOpen={rightDrawerOpen}
-        onToggleRightDrawer={() => setRightDrawerOpen((prev) => !prev)}
-        chatOpen={chatOpen && chatMode === "floating"}
-        onToggleChat={handleToggleChat}
+        onNewPlan={handleNewPlan}
         disabled={isBusy}
       />
 
       {errorBanner && (
-        <div className="floating-error" role="alert">
-          <div className="floating-error-left">
-            <AlertCircle size={14} strokeWidth={1.7} />
+        <div className="error-toast" role="alert">
+          <div className="error-toast-left">
+            <AlertCircle size={15} strokeWidth={1.9} />
             <span>{errorBanner}</span>
           </div>
           <button
             type="button"
-            className="icon-btn icon-btn--round"
+            className="icon-btn"
             onClick={() => setErrorBanner("")}
-            aria-label="Dismiss error"
+            aria-label="Tutup pesan error"
           >
-            <X size={13} strokeWidth={1.6} />
+            <X size={14} strokeWidth={1.9} />
           </button>
         </div>
       )}
 
-      <InputPanel
-        isOpen={leftDrawerOpen}
-        scenarios={scenarios}
-        scenariosLoading={scenariosLoading}
-        scenariosError={scenariosError}
-        onReloadScenarios={loadScenarios}
-        activeScenarioId={activeScenarioId}
-        onSelectScenario={handleSelectScenario}
-        items={items}
-        onItemsChange={handleItemsChange}
-        onImportContainerType={handleContainerTypeChange}
-        invalidItemIds={invalidItemIds}
-        onOptimize={handleOptimize}
-        isOptimizing={isBusy}
-        showChatButton={chatMode === "floating" && !chatOpen}
-        onOpenChat={handleToggleChat}
-      />
+      {isMobile ? (
+        /* Web Mobile Layout (< 1024px) */
+        <main className="mobile-shell">
+          <div className="mobile-stage-wrap">
+            <ContainerViewport3D
+              ref={viewportRef}
+              containerSpec={containerSpec}
+              placements={placements}
+              itemsById={itemsById}
+              cog={plan?.metrics?.cog || null}
+            />
+          </div>
 
-      <InspectorPanel
-        isOpen={rightDrawerOpen}
-        plan={plan}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-      />
+          <nav className="mobile-tabs mobile-tabs--5" aria-label="Mobile panel switcher">
+            {MOBILE_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`mobile-tab-pill ${
+                  mobileTab === tab.id ? "mobile-tab-pill--active" : ""
+                }`}
+                onClick={() => setMobileTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
 
-      {chatMode === "floating" && (
-        <BottomDock
-          plan={plan}
-          containerType={containerType}
-          isBusy={isBusy}
-          onCameraView={handleCameraView}
-          onRevise={handleRevise}
-          onDecision={handleDecision}
-        />
+          <div className="mobile-panel-body">
+            {mobileTab === "cargo" && (
+              <InputPanel
+                containerSpec={containerSpec}
+                items={items}
+                onItemsChange={handleItemsChange}
+                onImportContainerType={handleContainerTypeChange}
+                invalidItemIds={invalidItemIds}
+                onOptimize={handleOptimize}
+                isOptimizing={isBusy}
+                onOpenChat={() => setMobileTab("chat")}
+                isMobile
+              />
+            )}
+            {mobileTab === "history" && (
+              <HistoryPanel
+                plans={plansHistory}
+                plansLoading={plansLoading}
+                plansError={plansError}
+                onReloadPlans={loadPlansHistory}
+                onLoadPlan={handleLoadHistoryPlan}
+                scenarios={scenarios}
+                scenariosLoading={scenariosLoading}
+                scenariosError={scenariosError}
+                onReloadScenarios={loadScenarios}
+                onLoadScenario={handleLoadScenario}
+                disabled={isBusy}
+              />
+            )}
+            {(mobileTab === "metrics" || mobileTab === "trace") && (
+              <InspectorPanel
+                plan={plan}
+                totalUnitsRequested={totalUnitsRequested}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                mobileView={mobileTab}
+              />
+            )}
+            {mobileTab === "chat" && (
+              <div className="mobile-chat-wrap">
+                <AgentChatOverlay
+                  mode="embedded"
+                  isOpen
+                  messages={chatMessages}
+                  quickReplies={chatQuickReplies}
+                  isSending={chatSending}
+                  onSendMessage={handleChatSend}
+                  onFileUploaded={handleChatFileUpload}
+                />
+              </div>
+            )}
+          </div>
+
+          <BottomDock
+            plan={plan}
+            containerType={containerType}
+            isBusy={isBusy}
+            itemsCount={items.length}
+            isMobile
+            onOptimize={handleOptimize}
+            onRevise={handleRevise}
+            onDecision={handleDecision}
+          />
+        </main>
+      ) : (
+        /* Web Desktop 3-Column Bento Grid (>= 1024px) */
+        <main className="desktop-bento-grid">
+          <div className="bento-col-left">
+            <section className="bento-card left-shell-card" aria-label="Cargo and history panel">
+              <div className="left-tabs-wrap">
+                <div className="segmented-tabs" role="tablist" aria-label="Left panel tabs">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={leftTab === "cargo"}
+                    className={`seg-tab ${leftTab === "cargo" ? "seg-tab--active" : ""}`}
+                    onClick={() => setLeftTab("cargo")}
+                  >
+                    <PackagePlus size={13} strokeWidth={1.8} />
+                    <span>Cargo Input</span>
+                    {items.length > 0 && (
+                      <span className="seg-tab-badge mono">{items.length}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={leftTab === "history"}
+                    className={`seg-tab ${leftTab === "history" ? "seg-tab--active" : ""}`}
+                    onClick={() => setLeftTab("history")}
+                  >
+                    <History size={13} strokeWidth={1.8} />
+                    <span>History</span>
+                    <span className="seg-tab-badge mono">
+                      {plansHistory.length + scenarios.length}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {leftTab === "cargo" ? (
+                <InputPanel
+                  containerSpec={containerSpec}
+                  items={items}
+                  onItemsChange={handleItemsChange}
+                  onImportContainerType={handleContainerTypeChange}
+                  invalidItemIds={invalidItemIds}
+                  onOptimize={handleOptimize}
+                  isOptimizing={isBusy}
+                  onOpenChat={() => setDesktopChatOpen(true)}
+                  embedded
+                />
+              ) : (
+                <HistoryPanel
+                  plans={plansHistory}
+                  plansLoading={plansLoading}
+                  plansError={plansError}
+                  onReloadPlans={loadPlansHistory}
+                  onLoadPlan={handleLoadHistoryPlan}
+                  scenarios={scenarios}
+                  scenariosLoading={scenariosLoading}
+                  scenariosError={scenariosError}
+                  onReloadScenarios={loadScenarios}
+                  onLoadScenario={handleLoadScenario}
+                  disabled={isBusy}
+                  embedded
+                />
+              )}
+            </section>
+
+            {chatMode === "active" && desktopChatOpen && (
+              <AgentChatOverlay
+                mode="drawer"
+                isOpen={desktopChatOpen}
+                onClose={() => setDesktopChatOpen(false)}
+                messages={chatMessages}
+                quickReplies={chatQuickReplies}
+                isSending={chatSending}
+                onSendMessage={handleChatSend}
+                onFileUploaded={handleChatFileUpload}
+              />
+            )}
+          </div>
+
+          <div className="bento-col-center">
+            <div className="desktop-stage-wrap">
+              <ContainerViewport3D
+                ref={viewportRef}
+                containerSpec={containerSpec}
+                placements={placements}
+                itemsById={itemsById}
+                cog={plan?.metrics?.cog || null}
+              />
+            </div>
+            <BottomDock
+              plan={plan}
+              containerType={containerType}
+              isBusy={isBusy}
+              itemsCount={items.length}
+              onOptimize={handleOptimize}
+              onRevise={handleRevise}
+              onDecision={handleDecision}
+            />
+          </div>
+
+          <div className="bento-col-right">
+            <InspectorPanel
+              plan={plan}
+              totalUnitsRequested={totalUnitsRequested}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+            />
+          </div>
+        </main>
       )}
 
-      <AgentChatOverlay
-        mode={chatMode}
-        isOpen={chatOpen}
-        onToggleOpen={handleToggleChat}
-        onSkipToCanvas={handleSkipToCanvas}
-        messages={chatMessages}
-        quickReplies={chatQuickReplies}
-        isSending={chatSending}
-        onSendMessage={handleChatSend}
-        onFileUploaded={handleChatFileUpload}
-        leftDrawerOpen={leftDrawerOpen}
-      />
+      {/* Centered Chat-First Intake Overlay */}
+      {chatMode === "centered" && (
+        <AgentChatOverlay
+          mode="centered"
+          isOpen
+          onSkipToCanvas={handleSkipToCanvas}
+          messages={chatMessages}
+          quickReplies={chatQuickReplies}
+          isSending={chatSending}
+          onSendMessage={handleChatSend}
+          onFileUploaded={handleChatFileUpload}
+        />
+      )}
     </div>
   );
 }

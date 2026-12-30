@@ -80,6 +80,11 @@ export async function fetchScenarios() {
   return Array.isArray(data?.scenarios) ? data.scenarios : [];
 }
 
+export async function fetchPlans() {
+  const data = await requestJson("/api/plans", { method: "GET" });
+  return Array.isArray(data?.plans) ? data.plans : [];
+}
+
 export async function optimizeCargo({ container_type, items, rules = {} }) {
   return requestJson("/api/agent/optimize", {
     method: "POST",

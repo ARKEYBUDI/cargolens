@@ -236,6 +236,8 @@ def test_revise_and_approve_lifecycle(client) -> None:
     assert plan_id_1 in by_id
     assert plan_id_2 in by_id
     assert by_id[plan_id_2]["status"] == "approved"
+    assert isinstance(by_id[plan_id_2].get("items"), list) and len(by_id[plan_id_2]["items"]) > 0
+    assert by_id[plan_id_2].get("created_at")
 
 
 def test_chained_revisions_preserve_rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, MessageSquare, X } from "lucide-react";
+import { Check, Loader2, MessageSquare, Play, SlidersHorizontal, X } from "lucide-react";
 import { VALID_CONTAINER_TYPES } from "../services/api";
 
 export default function BottomDock({
   plan,
   containerType,
   isBusy,
-  onCameraView,
+  itemsCount = 0,
+  isMobile = false,
+  onOptimize,
   onRevise,
   onDecision,
 }) {
@@ -75,19 +77,23 @@ export default function BottomDock({
   }
 
   return (
-    <div className="bottom-dock-wrap">
+    <div className={isMobile ? "mobile-action-wrap" : "desktop-action-wrap"}>
       {/* Override Popover */}
       {popover === "override" && canOverride && (
-        <div className="dock-popover glass-pill" role="dialog" aria-label="Override parameters">
-          <div className="dock-popover-head">
-            <span className="section-label">Override plan</span>
+        <div
+          className="action-popover"
+          role="dialog"
+          aria-label="Override plan parameters"
+        >
+          <div className="action-popover-head">
+            <span className="section-heading">Override / Adjust Plan</span>
             <button
               type="button"
               className="icon-btn"
               onClick={() => setPopover(null)}
-              aria-label="Close override popover"
+              aria-label="Close override dialog"
             >
-              <X size={13} strokeWidth={1.6} />
+              <X size={14} strokeWidth={1.8} />
             </button>
           </div>
 
@@ -126,7 +132,7 @@ export default function BottomDock({
               checked={fragileOnTop}
               onChange={(e) => setFragileOnTop(e.target.checked)}
             />
-            <span>Enforce fragile items on top</span>
+            <span>Place fragile items on top</span>
           </label>
           <label className="checkbox-row">
             <input
@@ -139,37 +145,41 @@ export default function BottomDock({
 
           <button
             type="button"
-            className="btn btn--sm btn--run btn--block"
+            className="btn btn--pill btn--dark btn--block"
             onClick={handleApplyRevision}
             disabled={isBusy}
           >
             {isBusy ? (
-              <Loader2 size={13} strokeWidth={1.7} className="spin" />
+              <Loader2 size={14} strokeWidth={2} className="spin" />
             ) : (
-              <Check size={13} strokeWidth={1.7} />
+              <Check size={14} strokeWidth={2} />
             )}
-            <span>Apply revision</span>
+            <span>Apply Revision</span>
           </button>
         </div>
       )}
 
       {/* Decision Note Popover */}
       {popover === "note" && hasPlan && !isFinal && (
-        <div className="dock-popover glass-pill" role="dialog" aria-label="Decision note">
-          <div className="dock-popover-head">
-            <span className="section-label">Decision note</span>
+        <div
+          className="action-popover"
+          role="dialog"
+          aria-label="Decision note"
+        >
+          <div className="action-popover-head">
+            <span className="section-heading">Decision Note</span>
             <button
               type="button"
               className="icon-btn"
               onClick={() => setPopover(null)}
-              aria-label="Close note popover"
+              aria-label="Close note dialog"
             >
-              <X size={13} strokeWidth={1.6} />
+              <X size={14} strokeWidth={1.8} />
             </button>
           </div>
           <textarea
             className="textarea"
-            placeholder="Optional note for Human-in-the-Loop audit trail..."
+            placeholder="Catatan singkat untuk jejak keputusan Human-in-the-Loop..."
             value={note}
             onChange={(e) => setNote(e.target.value)}
             disabled={isBusy}
@@ -178,88 +188,151 @@ export default function BottomDock({
         </div>
       )}
 
-      {/* Single-Row Floating Bottom Dock */}
-      <div className="bottom-dock glass-pill" role="toolbar" aria-label="Camera and approval controls">
-        <div className="dock-group">
-          <button
-            type="button"
-            className="dock-cam-btn"
-            onClick={() => onCameraView("reset")}
-            title="Reset isometric view"
-          >
-            Reset
-          </button>
-          <button
-            type="button"
-            className="dock-cam-btn"
-            onClick={() => onCameraView("side")}
-            title="Side view"
-          >
-            Side
-          </button>
-          <button
-            type="button"
-            className="dock-cam-btn"
-            onClick={() => onCameraView("top")}
-            title="Top view"
-          >
-            Top
-          </button>
+      {/* Mobile Sticky Bottom Action Bar */}
+      {isMobile ? (
+        <div className="mobile-sticky-bar" role="toolbar" aria-label="Mobile action bar">
+          {!hasPlan || status === "validation_failed" ? (
+            <>
+              <button
+                type="button"
+                className="btn btn--pill btn--olive"
+                style={{ flex: 1 }}
+                onClick={onOptimize}
+                disabled={isBusy || itemsCount === 0}
+              >
+                {isBusy ? (
+                  <>
+                    <Loader2 size={14} strokeWidth={2} className="spin" />
+                    <span>Analyzing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={13} strokeWidth={2.2} />
+                    <span>Analyze &amp; Optimize</span>
+                  </>
+                )}
+              </button>
+              {status === "validation_failed" && (
+                <button
+                  type="button"
+                  className="btn btn--pill btn--reject-dark"
+                  onClick={() => onDecision("reject", note)}
+                  disabled={!canReject}
+                >
+                  Reject
+                </button>
+              )}
+            </>
+          ) : isFinal ? (
+            <>
+              <span className={`status-pill status-pill--${status === "approved" ? "safe" : "danger"}`}>
+                {status === "approved" ? "Approved" : "Rejected"}
+              </span>
+              <button
+                type="button"
+                className="btn btn--pill btn--olive"
+                style={{ flex: 1 }}
+                onClick={onOptimize}
+                disabled={isBusy || itemsCount === 0}
+              >
+                Re-Analyze
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`mobile-note-btn ${popover === "note" ? "is-active" : ""}`}
+                onClick={() => setPopover((prev) => (prev === "note" ? null : "note"))}
+                disabled={isBusy}
+                aria-label="Add decision note"
+              >
+                <MessageSquare size={15} strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                className="btn btn--pill btn--olive"
+                style={{ flex: 1 }}
+                onClick={() => onDecision("approve", note)}
+                disabled={!canApprove}
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                className="btn btn--pill btn--override-dark"
+                onClick={() =>
+                  setPopover((prev) => (prev === "override" ? null : "override"))
+                }
+                disabled={!canOverride}
+              >
+                Override
+              </button>
+              <button
+                type="button"
+                className="btn btn--pill btn--reject-dark"
+                onClick={() => onDecision("reject", note)}
+                disabled={!canReject}
+              >
+                Reject
+              </button>
+            </>
+          )}
         </div>
-
-        <span className="pill-divider" aria-hidden="true" />
-
-        <div className="dock-group">
+      ) : (
+        /* Desktop Action Dock beneath 3D Stage */
+        <div className="desktop-action-dock" role="toolbar" aria-label="Approval controls">
           <button
             type="button"
-            className={`icon-btn icon-btn--round ${
-              popover === "note" ? "icon-btn--active" : ""
-            }`}
-            onClick={() =>
-              setPopover((prev) => (prev === "note" ? null : "note"))
-            }
+            className={`note-pill-btn ${popover === "note" ? "is-active" : ""}`}
+            onClick={() => setPopover((prev) => (prev === "note" ? null : "note"))}
             disabled={!hasPlan || isFinal || isBusy}
-            title={note ? `Note: ${note}` : "Add decision note"}
+            title={note ? `Note: ${note}` : "Tambah catatan keputusan"}
             aria-label="Add decision note"
           >
-            <MessageSquare size={14} strokeWidth={1.6} />
+            <MessageSquare size={14} strokeWidth={1.8} />
+            <span>{note ? "Note (1)" : "Note"}</span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn--pill btn--approve"
-            onClick={() => onDecision("approve", note)}
-            disabled={!canApprove}
-            title={
-              status === "validation_failed"
-                ? "Cannot approve a plan that failed validation"
-                : "Approve optimization plan"
-            }
-          >
-            Approve Plan
-          </button>
+          <div className="dock-actions-right">
+            <button
+              type="button"
+              className="btn btn--pill btn--olive"
+              onClick={() => onDecision("approve", note)}
+              disabled={!canApprove}
+              title={
+                status === "validation_failed"
+                  ? "Rencana dengan validation_failed tidak dapat di-approve"
+                  : "Approve optimization plan"
+              }
+            >
+              <Check size={14} strokeWidth={2.2} />
+              <span>Approve Plan</span>
+            </button>
 
-          <button
-            type="button"
-            className="btn btn--pill btn--outline"
-            onClick={() =>
-              setPopover((prev) => (prev === "override" ? null : "override"))
-            }
-            disabled={!canOverride}
-          >
-            Override
-          </button>
+            <button
+              type="button"
+              className="btn btn--pill btn--override"
+              onClick={() =>
+                setPopover((prev) => (prev === "override" ? null : "override"))
+              }
+              disabled={!canOverride}
+            >
+              <SlidersHorizontal size={13} strokeWidth={1.8} />
+              <span>Override / Adjust</span>
+            </button>
 
-          <button
-            type="button"
-            className="btn btn--pill btn--ghost-danger"
-            onClick={() => onDecision("reject", note)}
-            disabled={!canReject}
-          >
-            Reject
-          </button>
+            <button
+              type="button"
+              className="btn btn--pill btn--reject"
+              onClick={() => onDecision("reject", note)}
+              disabled={!canReject}
+            >
+              Reject
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

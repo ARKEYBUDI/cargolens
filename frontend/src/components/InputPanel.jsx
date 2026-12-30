@@ -1,12 +1,12 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Check,
   Loader2,
   MessageSquare,
+  PackagePlus,
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -45,32 +45,50 @@ function formatDim(val) {
 }
 
 export default function InputPanel({
-  isOpen,
-  scenarios,
-  scenariosLoading,
-  scenariosError,
-  onReloadScenarios,
-  activeScenarioId,
-  onSelectScenario,
+  containerSpec,
   items,
   onItemsChange,
   onImportContainerType,
   invalidItemIds,
   onOptimize,
   isOptimizing,
-  showChatButton = false,
   onOpenChat,
+  isMobile = false,
+  embedded = false,
 }) {
   const fileInputRef = useRef(null);
   const [editingIndex, setEditingIndex] = useState(null);
   const [draftItem, setDraftItem] = useState(null);
   const [uploadError, setUploadError] = useState("");
 
-  const activeScenario = scenarios.find((s) => s.id === activeScenarioId);
-  const totalUnits = items.reduce(
-    (sum, item) => sum + (Number.isFinite(item.qty) ? item.qty : 0),
-    0
-  );
+  const summary = useMemo(() => {
+    let totalUnits = 0;
+    let totalWeightKg = 0;
+    let totalVolumeM3 = 0;
+
+    items.forEach((item) => {
+      const qty = Number.isFinite(item.qty) && item.qty > 0 ? item.qty : 0;
+      totalUnits += qty;
+      if (isItemIncomplete(item)) return;
+      totalWeightKg += Number(item.weight_kg) * qty;
+      totalVolumeM3 +=
+        ((Number(item.length_cm) *
+          Number(item.width_cm) *
+          Number(item.height_cm)) /
+          1_000_000) *
+        qty;
+    });
+
+    const maxPayload = containerSpec?.max_payload_kg || 28100;
+    const maxVol = containerSpec?.volume_m3 || 33.13;
+    return {
+      totalUnits,
+      totalWeightKg,
+      totalVolumeM3,
+      payloadPct: (totalWeightKg / maxPayload) * 100,
+      volumePct: (totalVolumeM3 / maxVol) * 100,
+    };
+  }, [items, containerSpec]);
 
   function startEdit(index) {
     setEditingIndex(index);
@@ -102,12 +120,12 @@ export default function InputPanel({
     const nextId = `M${String(items.length + 1).padStart(3, "0")}`;
     const newItem = {
       id: nextId,
-      name: `Cargo item ${nextId}`,
-      qty: 2,
+      name: `Barang ${nextId}`,
+      qty: 1,
       length_cm: 100,
       width_cm: 100,
       height_cm: 90,
-      weight_kg: 300,
+      weight_kg: 250,
       category: "general",
       fragile: false,
       max_stack: 2,
@@ -127,7 +145,7 @@ export default function InputPanel({
       const text = await file.text();
       const parsed = parseUploadedCargoFile(file.name, text);
       if (parsed.items.length === 0) {
-        throw new Error("Uploaded file contains no cargo items.");
+        throw new Error("File tidak berisi item kargo.");
       }
       onItemsChange(parsed.items);
       if (parsed.containerType && onImportContainerType) {
@@ -135,125 +153,103 @@ export default function InputPanel({
       }
       cancelEdit();
     } catch (err) {
-      setUploadError(err.message || "Failed to parse cargo file.");
+      setUploadError(err.message || "Gagal membaca file barang.");
     }
   }
 
-  return (
-    <aside
-      className={`drawer drawer--left glass-drawer ${
-        isOpen ? "" : "drawer--collapsed-left"
-      }`}
-      aria-label="Cargo input drawer"
-      aria-hidden={!isOpen}
-    >
-      <div className="drawer-header">
-        <h2 className="drawer-title">Cargo list</h2>
-        <span className="drawer-meta mono">
-          {items.length} SKU · {totalUnits}u
-        </span>
-      </div>
+  const payloadTone =
+    summary.payloadPct > 100
+      ? "danger"
+      : summary.payloadPct >= 85
+        ? "warning"
+        : "safe";
+  const volumeTone =
+    summary.volumePct > 100
+      ? "danger"
+      : summary.volumePct >= 85
+        ? "warning"
+        : "safe";
 
-      {/* Scenarios */}
-      <div className="drawer-section">
-        <div className="drawer-section-head">
-          <span className="section-label">Scenarios</span>
-          {scenariosError && (
-            <button
-              type="button"
-              className="text-btn"
-              onClick={onReloadScenarios}
-              disabled={scenariosLoading}
-            >
-              <RefreshCw size={12} strokeWidth={1.6} />
-              <span>Retry</span>
-            </button>
-          )}
-        </div>
+  const body = (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,.csv"
+        hidden
+        onChange={handleFileChange}
+      />
 
-        <div className="scenario-segmented" role="group" aria-label="Test scenarios">
-          {scenariosLoading && scenarios.length === 0 ? (
-            <span
-              className="scenario-desc"
-              style={{ gridColumn: "1 / -1", textAlign: "center", margin: 4 }}
-            >
-              Loading...
-            </span>
-          ) : (
-            scenarios.map((scenario) => (
-              <button
-                key={scenario.id}
-                type="button"
-                className={`scenario-btn ${
-                  activeScenarioId === scenario.id ? "scenario-btn--active" : ""
-                }`}
-                onClick={() => {
-                  cancelEdit();
-                  setUploadError("");
-                  onSelectScenario(scenario);
-                }}
-                disabled={isOptimizing}
-                title={scenario.name}
-              >
-                {scenario.id}
-              </button>
-            ))
-          )}
-        </div>
-
-        {activeScenario && (
-          <p className="scenario-desc">{activeScenario.name}</p>
-        )}
-        {scenariosError && <p className="inline-note">{scenariosError}</p>}
-      </div>
-
-      {/* Quiet actions */}
-      <div className="drawer-section" style={{ padding: "6px 10px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,.csv"
-            hidden
-            onChange={handleFileChange}
-          />
+      {/* Top quick actions only when workspace already has items */}
+      {items.length > 0 && (
+        <div className="cargo-actions-row">
           <button
             type="button"
-            className="text-btn"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isOptimizing}
-          >
-            <Upload size={12} strokeWidth={1.6} />
-            <span>Import file</span>
-          </button>
-          <button
-            type="button"
-            className="text-btn"
+            className="mini-pill-btn mini-pill-btn--dark"
             onClick={addItem}
             disabled={isOptimizing}
           >
-            <Plus size={12} strokeWidth={1.6} />
-            <span>Add item</span>
+            <Plus size={13} strokeWidth={2.2} />
+            <span>Add Item</span>
+          </button>
+          <button
+            type="button"
+            className="mini-pill-btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isOptimizing}
+          >
+            <Upload size={13} strokeWidth={1.8} />
+            <span>Import JSON/CSV</span>
           </button>
         </div>
-        {uploadError && (
-          <p className="inline-note" style={{ padding: "0 4px" }}>
-            {uploadError}
-          </p>
-        )}
-      </div>
+      )}
 
-      {/* Borderless flat item list */}
-      <div className="drawer-scroll">
+      {uploadError && <p className="inline-note">{uploadError}</p>}
+
+      {/* Scrollable Item List OR Clean Fresh Workspace Empty State */}
+      <div className="card-scroll">
         {items.length === 0 ? (
-          <div className="empty-state">
-            <span>Select a scenario or import JSON / CSV cargo data.</span>
+          <div className="empty-workspace">
+            <span className="empty-icon-box empty-icon-box--lg" aria-hidden="true">
+              <PackagePlus size={22} strokeWidth={1.8} />
+            </span>
+            <h3 className="empty-title">Fresh Workspace</h3>
+            <p className="empty-desc">
+              Tambahkan barang secara manual, unggah file JSON/CSV, atau mulai
+              diskusi lewat Agent Chat. Skenario uji tersedia di tab{" "}
+              <strong>History</strong>.
+            </p>
+            <div className="empty-actions">
+              <button
+                type="button"
+                className="btn btn--pill btn--dark btn--block"
+                onClick={addItem}
+                disabled={isOptimizing}
+              >
+                <Plus size={14} strokeWidth={2.2} className="play-olive-icon" />
+                <span>Add Item</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn--pill btn--override btn--block"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isOptimizing}
+              >
+                <Upload size={14} strokeWidth={1.8} />
+                <span>Import JSON / CSV</span>
+              </button>
+              {onOpenChat && (
+                <button
+                  type="button"
+                  className="btn btn--pill btn--olive-tint btn--block"
+                  onClick={onOpenChat}
+                  disabled={isOptimizing}
+                >
+                  <MessageSquare size={14} strokeWidth={1.8} />
+                  <span>Ask Agent Chat</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="item-list">
@@ -294,7 +290,7 @@ export default function InputPanel({
                       </div>
 
                       <div className="form-field">
-                        <label>Name</label>
+                        <label>Nama Barang</label>
                         <input
                           className="input"
                           value={draftItem.name ?? ""}
@@ -306,7 +302,7 @@ export default function InputPanel({
 
                       <div className="edit-grid--3">
                         <div className="form-field">
-                          <label>L (cm)</label>
+                          <label>P (cm)</label>
                           <input
                             type="number"
                             className="input mono"
@@ -321,7 +317,7 @@ export default function InputPanel({
                           />
                         </div>
                         <div className="form-field">
-                          <label>W (cm)</label>
+                          <label>L (cm)</label>
                           <input
                             type="number"
                             className="input mono"
@@ -336,7 +332,7 @@ export default function InputPanel({
                           />
                         </div>
                         <div className="form-field">
-                          <label>H (cm)</label>
+                          <label>T (cm)</label>
                           <input
                             type="number"
                             className="input mono"
@@ -354,7 +350,7 @@ export default function InputPanel({
 
                       <div className="edit-grid--3">
                         <div className="form-field">
-                          <label>kg</label>
+                          <label>Berat (kg)</label>
                           <input
                             type="number"
                             className="input mono"
@@ -368,7 +364,7 @@ export default function InputPanel({
                           />
                         </div>
                         <div className="form-field">
-                          <label>Stack</label>
+                          <label>Max Stack</label>
                           <input
                             type="number"
                             className="input mono"
@@ -383,7 +379,7 @@ export default function InputPanel({
                           />
                         </div>
                         <div className="form-field">
-                          <label>Type</label>
+                          <label>Kategori</label>
                           <select
                             className="input"
                             value={draftItem.category || "general"}
@@ -420,19 +416,19 @@ export default function InputPanel({
                       <div className="btn-row">
                         <button
                           type="button"
-                          className="btn btn--sm btn--run"
+                          className="btn btn--pill btn--dark"
                           style={{ flex: 1 }}
                           onClick={saveEdit}
                         >
-                          <Check size={12} strokeWidth={1.7} />
+                          <Check size={13} strokeWidth={2} />
                           <span>Save</span>
                         </button>
                         <button
                           type="button"
-                          className="btn btn--sm"
+                          className="btn btn--pill btn--outline"
                           onClick={cancelEdit}
                         >
-                          <X size={12} strokeWidth={1.7} />
+                          <X size={13} strokeWidth={1.8} />
                           <span>Cancel</span>
                         </button>
                       </div>
@@ -441,32 +437,30 @@ export default function InputPanel({
                     <>
                       <div className="item-row-top">
                         <div className="item-row-title">
-                          <span className="item-id">{item.id}</span>
+                          <span className="mono item-id">{item.id}</span>
                           <span className="item-name" title={item.name}>
                             {item.name}
                           </span>
                         </div>
                         <div className="item-row-right">
-                          <span className="item-qty">×{item.qty}</span>
+                          <span className="mono item-qty">×{item.qty}</span>
                           <button
                             type="button"
                             className="icon-btn"
                             onClick={() => startEdit(index)}
                             disabled={isOptimizing}
-                            title="Edit item"
                             aria-label={`Edit ${item.id}`}
                           >
-                            <Pencil size={12} strokeWidth={1.5} />
+                            <Pencil size={13} strokeWidth={1.7} />
                           </button>
                           <button
                             type="button"
                             className="icon-btn icon-btn--danger"
                             onClick={() => deleteItem(index)}
                             disabled={isOptimizing}
-                            title="Delete item"
                             aria-label={`Delete ${item.id}`}
                           >
-                            <Trash2 size={12} strokeWidth={1.5} />
+                            <Trash2 size={13} strokeWidth={1.7} />
                           </button>
                         </div>
                       </div>
@@ -514,26 +508,12 @@ export default function InputPanel({
                           {formatDim(item.weight_kg)} kg
                         </span>
                         <span className="item-sep">·</span>
-                        <span style={{ color: "var(--text-muted)" }}>
-                          {item.category || "general"}
-                        </span>
+                        <span className="item-cat">{item.category || "general"}</span>
                         {item.fragile && (
-                          <>
-                            <span className="item-sep">·</span>
-                            <span className="item-flag">
-                              <span className="status-dot status-dot--warning" />
-                              <span>Fragile</span>
-                            </span>
-                          </>
+                          <span className="tag-pill tag-pill--warning">Fragile</span>
                         )}
                         {isFlagged && (
-                          <>
-                            <span className="item-sep">·</span>
-                            <span className="item-flag item-flag--danger">
-                              <span className="status-dot status-dot--danger" />
-                              <span>Missing</span>
-                            </span>
-                          </>
+                          <span className="tag-pill tag-pill--danger">Missing</span>
                         )}
                       </div>
                     </>
@@ -545,40 +525,115 @@ export default function InputPanel({
         )}
       </div>
 
-      {/* Primary Analyze CTA */}
-      <div className="drawer-footer drawer-footer--row">
-        <button
-          type="button"
-          className="btn btn--run"
-          style={{ flex: 1 }}
-          onClick={onOptimize}
-          disabled={isOptimizing || items.length === 0}
-        >
-          {isOptimizing ? (
-            <>
-              <Loader2 size={14} strokeWidth={1.7} className="spin" />
-              <span>Analyzing...</span>
-            </>
-          ) : (
-            <>
-              <Play size={12} strokeWidth={1.8} className="btn--run-icon" />
-              <span>Analyze &amp; Optimize</span>
-            </>
-          )}
-        </button>
-        {showChatButton && onOpenChat && (
+      {/* Live Summary Bar BELOW Item List */}
+      <div className="live-summary-bar live-summary-bar--trio">
+        <div className="live-summary-col">
+          <div className="live-summary-head">
+            <span>Total SKU</span>
+          </div>
+          <div className="mono live-summary-val">
+            {items.length} <span className="live-summary-sub">({summary.totalUnits}u)</span>
+          </div>
+        </div>
+
+        <div className="live-summary-divider" aria-hidden="true" />
+
+        <div className="live-summary-col">
+          <div className="live-summary-head">
+            <span>Berat</span>
+            <span className={`mono live-summary-pct live-summary-pct--${payloadTone}`}>
+              {summary.payloadPct.toFixed(0)}%
+            </span>
+          </div>
+          <div className="mono live-summary-val">
+            {Math.round(summary.totalWeightKg).toLocaleString("en-US")} kg
+          </div>
+          <div className="mini-track">
+            <div
+              className={`mini-fill mini-fill--${payloadTone}`}
+              style={{ width: `${Math.min(summary.payloadPct, 100)}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="live-summary-divider" aria-hidden="true" />
+
+        <div className="live-summary-col">
+          <div className="live-summary-head">
+            <span>Volume</span>
+            <span className={`mono live-summary-pct live-summary-pct--${volumeTone}`}>
+              {summary.volumePct.toFixed(0)}%
+            </span>
+          </div>
+          <div className="mono live-summary-val">
+            {summary.totalVolumeM3.toFixed(1)} m³
+          </div>
+          <div className="mini-track">
+            <div
+              className={`mini-fill mini-fill--${volumeTone}`}
+              style={{ width: `${Math.min(summary.volumePct, 100)}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Footer: Dark Charcoal Analyze Pill + Agent Chat Pill */}
+      {!isMobile && (
+        <div className="card-footer">
           <button
             type="button"
-            className="btn btn--outline drawer-chat-btn"
-            onClick={onOpenChat}
-            title="Buka Agent Chat"
-            aria-label="Buka Agent Chat"
+            className="btn btn--pill btn--dark"
+            style={{ flex: 1 }}
+            onClick={onOptimize}
+            disabled={isOptimizing || items.length === 0}
           >
-            <MessageSquare size={13} strokeWidth={1.6} />
-            <span>Chat</span>
+            {isOptimizing ? (
+              <>
+                <Loader2 size={14} strokeWidth={2} className="spin" />
+                <span>Analyzing...</span>
+              </>
+            ) : (
+              <>
+                <Play size={13} strokeWidth={2.2} className="play-olive-icon" />
+                <span>Analyze &amp; Optimize</span>
+              </>
+            )}
           </button>
-        )}
+
+          {onOpenChat && (
+            <button
+              type="button"
+              className="btn btn--pill btn--outline chat-trigger-btn"
+              onClick={onOpenChat}
+              title="Buka Agent Chat"
+              aria-label="Buka Agent Chat"
+            >
+              <MessageSquare size={14} strokeWidth={1.8} />
+              <span>Chat</span>
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  if (embedded) {
+    return body;
+  }
+
+  return (
+    <section className="bento-card cargo-card" aria-label="Cargo input panel">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">Cargo Input</h2>
+          <p className="card-sub">
+            {items.length > 0
+              ? `${items.length} SKU · ${summary.totalUnits} unit siap dioptimasi`
+              : "Mulai input manual dari awal"}
+          </p>
+        </div>
       </div>
-    </aside>
+      {body}
+    </section>
   );
 }

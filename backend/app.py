@@ -111,6 +111,18 @@ def _public_plan_response(plan_record: dict[str, Any]) -> dict[str, Any]:
     return response
 
 
+def _plan_history_response(plan_record: dict[str, Any]) -> dict[str, Any]:
+    """Menyertakan items, rules, dan timestamp untuk tab History."""
+    response = _public_plan_response(plan_record)
+    inp = plan_record.get("_input") or {}
+    response["items"] = deepcopy(inp.get("items") or [])
+    response["rules"] = deepcopy(inp.get("rules") or {})
+    response["created_at"] = plan_record.get("created_at")
+    response["decided_at"] = plan_record.get("decided_at")
+    response["note"] = plan_record.get("note")
+    return response
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -153,7 +165,7 @@ def create_app(
         try:
             plans = load_plans(target_plans, use_supabase=use_sb)
             return (
-                jsonify({"plans": [_public_plan_response(plan) for plan in plans]}),
+                jsonify({"plans": [_plan_history_response(plan) for plan in plans]}),
                 200,
             )
         except Exception as exc:
